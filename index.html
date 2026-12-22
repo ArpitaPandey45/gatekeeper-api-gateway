@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GateKeeper Dashboard</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; }
+    .card { border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+    button { padding: 8px 14px; cursor: pointer; margin-right: 8px; }
+    input { padding: 8px; width: 100%; box-sizing: border-box; margin-top: 6px; }
+    pre { background: #111; color: #0f0; padding: 12px; border-radius: 6px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <h2>GateKeeper API Gateway Test</h2>
+
+  <div class="card">
+    <h3>1. Generate API Key</h3>
+    <label>Limit per minute: <input id="limitInput" type="number" value="5" min="1" style="width: 100px;" /></label>
+    <button onclick="createKey()">Generate Key</button>
+    <input id="apiKeyInput" type="text" placeholder="Generated API key will appear here" />
+  </div>
+
+  <div class="card">
+    <h3>2. Test Rate-Limited Proxy</h3>
+    <button onclick="sendPing()">Send 1 Ping</button>
+    <button onclick="sendBurst()">Send 6 Pings</button>
+    <pre id="output">Ready...</pre>
+  </div>
+
+  <script>
+    const BASE_URL = "http://localhost:8080/api";
+    const output = document.getElementById("output");
+
+    function log(msg) {
+      output.textContent = msg + "\n" + output.textContent;
+    }
+
+    async function createKey() {
+      const limit = document.getElementById("limitInput").value || 10;
+      const res = await fetch(`${BASE_URL}/keys?limit=${limit}`, { method: "POST" });
+      const data = await res.json();
+      if (data.apiKey) {
+        document.getElementById("apiKeyInput").value = data.apiKey;
+      }
+      log(`POST /api/keys -> ${res.status}: ${JSON.stringify(data)}`);
+    }
+
+    async function sendPing() {
+      const key = document.getElementById("apiKeyInput").value.trim();
+      const res = await fetch(`${BASE_URL}/proxy/ping`, {
+        headers: { "X-API-Key": key }
+      });
+      const text = await res.text();
+      log(`GET /api/proxy/ping -> ${res.status}: ${text}`);
+    }
+
+    async function sendBurst() {
+      for (let i = 1; i <= 6; i++) {
+        await sendPing();
+      }
+    }
+  </script>
+</body>
+</html>
